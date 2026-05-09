@@ -1,15 +1,24 @@
 import { useEffect, useRef, useState } from "react";
+
 import "./App.css";
+
 
 function App() {
 
     const videoRef = useRef(null);
+
     const canvasRef = useRef(null);
 
     const [connectionStatus, setConnectionStatus] =
         useState("Connecting...");
 
     const [frameCount, setFrameCount] = useState(0);
+
+    const [processedFrame, setProcessedFrame] =
+        useState("");
+
+    const [roiData, setRoiData] = useState([]);
+
 
     useEffect(() => {
 
@@ -28,9 +37,21 @@ function App() {
             setConnectionStatus("Disconnected");
         };
 
+        websocket.onmessage = (event) => {
+
+            const response = JSON.parse(event.data);
+
+            setProcessedFrame(
+                `data:image/jpeg;base64,${response.frame}`
+            );
+
+            setRoiData(response.roi);
+        };
+
         return () => websocket.close();
 
     }, []);
+
 
     async function startCamera() {
 
@@ -41,6 +62,7 @@ function App() {
 
         videoRef.current.srcObject = stream;
     }
+
 
     async function startStreaming(websocket) {
 
@@ -57,6 +79,7 @@ function App() {
             if (!video.videoWidth) return;
 
             canvas.width = video.videoWidth;
+
             canvas.height = video.videoHeight;
 
             context.drawImage(
@@ -75,9 +98,10 @@ function App() {
 
             }, "image/jpeg");
 
-        }, 100);
+        }, 150);
 
     }
+
 
     return (
 
@@ -99,14 +123,60 @@ function App() {
                     <span> {frameCount}</span>
                 </p>
 
+                <p>
+                    Faces Detected:
+                    <span> {roiData.length}</span>
+                </p>
+
             </div>
 
-            <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                className="video-feed"
-            />
+
+            <div className="video-container">
+
+                <div>
+
+                    <h2>Raw Webcam Feed</h2>
+
+                    <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        className="video-feed"
+                    />
+
+                </div>
+
+
+                <div>
+
+                    <h2>Processed Feed</h2>
+
+                    {
+                        processedFrame && (
+
+                            <img
+                                src={processedFrame}
+                                alt="Processed"
+                                className="video-feed"
+                            />
+                        )
+                    }
+
+                </div>
+
+            </div>
+
+
+            <div className="roi-panel">
+
+                <h2>ROI Coordinates</h2>
+
+                <pre>
+                    {JSON.stringify(roiData, null, 2)}
+                </pre>
+
+            </div>
+
 
             <canvas
                 ref={canvasRef}
