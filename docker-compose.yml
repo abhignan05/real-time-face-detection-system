@@ -1,9 +1,38 @@
-version: "3.9"
-
 services:
 
   backend:
     build: ./backend
+
     container_name: face_detection_backend
+
     ports:
       - "8000:8000"
+
+    depends_on:
+      - postgres
+
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/facedetection
+
+
+  postgres:
+    image: postgres:15
+
+    container_name: face_detection_postgres
+
+    restart: always
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: facedetection
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+
+volumes:
+  postgres_data:
